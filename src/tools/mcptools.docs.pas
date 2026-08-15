@@ -17,11 +17,15 @@ type
 implementation
 
 uses
-  StrUtils;
+  StrUtils, mcputils.pathconfig;
 
 const
-  FPCSrcRoot = '/Users/worajedt/Lazarus/fpc-src';
-  MaxFilesToScan = 500;
+  MaxFilesToScan = 5000;
+
+function FPCSrcRoot: string;
+begin
+  Result := GetFPCSourceRoot;
+end;
 
 function DetectMatchType(const ALine, AQuery: string): string;
 var
@@ -77,7 +81,7 @@ begin
         lMatchType := DetectMatchType(lLine, AQuery);
 
         lObj := TJSONObject.Create;
-        lObj.Add('file', StringReplace(AFilePath, FPCSrcRoot + '/', '', []));
+        lObj.Add('file', StringReplace(AFilePath, IncludeTrailingPathDelimiter(FPCSrcRoot), '', []));
         lObj.Add('line', I + 1);
         lObj.Add('context', lTrimmed);
         lObj.Add('match_type', lMatchType);
@@ -102,14 +106,14 @@ begin
   if AStop then
     Exit;
 
-  if FindFirst(ADir + '/*', faAnyFile, lSR) = 0 then
+  if FindFirst(IncludeTrailingPathDelimiter(ADir) + '*', faAnyFile, lSR) = 0 then
   begin
     try
       repeat
         if (lSR.Name = '.') or (lSR.Name = '..') then
           Continue;
 
-        lPath := ADir + '/' + lSR.Name;
+        lPath := IncludeTrailingPathDelimiter(ADir) + lSR.Name;
 
         if (lSR.Attr and faDirectory) <> 0 then
         begin
@@ -176,9 +180,9 @@ begin
   lFilesScanned := 0;
   lStop := False;
 
-  lDirs[0] := FPCSrcRoot + '/rtl';
-  lDirs[1] := FPCSrcRoot + '/fcl';
-  lDirs[2] := FPCSrcRoot + '/packages';
+  lDirs[0] := IncludeTrailingPathDelimiter(FPCSrcRoot) + 'rtl';
+  lDirs[1] := IncludeTrailingPathDelimiter(FPCSrcRoot) + 'fcl';
+  lDirs[2] := IncludeTrailingPathDelimiter(FPCSrcRoot) + 'packages';
 
   for I := 0 to 2 do
   begin

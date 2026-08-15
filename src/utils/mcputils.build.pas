@@ -14,9 +14,15 @@ function RunLazBuild(const ALazBuildPath, AFPCPath, AFPCBinDir: string;
 implementation
 
 uses
-  Process;
+  Process
+  {$IFDEF WINDOWS}
+  , Windows
+  {$ENDIF}
+  ;
 
+{$IFNDEF WINDOWS}
 function setenv(name, value: PChar; overwrite: LongInt): LongInt; cdecl; external 'c' name 'setenv';
+{$ENDIF}
 
 function RunLazBuild(const ALazBuildPath, AFPCPath, AFPCBinDir: string;
   const AProjectPath, ATargetOS, ATargetCPU: string;
@@ -31,8 +37,13 @@ begin
   AStdErr := '';
   Result := False;
 
+  {$IFDEF WINDOWS}
+  lNewPath := AFPCBinDir + ';' + SysUtils.GetEnvironmentVariable('PATH');
+  SetEnvironmentVariable('PATH', PChar(lNewPath));
+  {$ELSE}
   lNewPath := AFPCBinDir + ':' + GetEnvironmentVariable('PATH');
   setenv('PATH', PChar(lNewPath), 1);
+  {$ENDIF}
 
   lProc := TProcess.Create(nil);
   lOutStream := TMemoryStream.Create;

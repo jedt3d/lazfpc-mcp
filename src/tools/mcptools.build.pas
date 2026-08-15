@@ -28,7 +28,7 @@ begin
     TJSONObject.Create(['type', 'string']), True);
   InputSchema.AddArgument('target_os',
     TJSONObject.Create(['type', 'string',
-      'enum', TJSONArray.Create(['darwin', 'win64', 'linux'])]), False);
+      'enum', TJSONArray.Create(['darwin', 'win64', 'win32', 'linux'])]), False);
   InputSchema.AddArgument('target_cpu',
     TJSONObject.Create(['type', 'string',
       'enum', TJSONArray.Create(['aarch64', 'x86_64'])]), False);

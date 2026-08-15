@@ -74,15 +74,16 @@ begin
 
   // Parse line,col between parentheses
   lCommaPos := Pos(',', lLine, lParenPos);
-  if lCommaPos > 0 then
+  if (lCommaPos > 0) and (lCommaPos < lClosePos) then
   begin
     Line := StrToIntDef(Trim(Copy(lLine, lParenPos + 1, lCommaPos - lParenPos - 1)), 0);
     Column := StrToIntDef(Trim(Copy(lLine, lCommaPos + 1, lClosePos - lCommaPos - 1)), 0);
   end
   else
-  begin
-    Line := StrToIntDef(Trim(Copy(lLine, lParenPos + 1, lClosePos - lParenPos - 1)), 0);
-  end;
+    Exit; // Standard FPC messages always use file(line,col); reject bare "(N)" lines
+
+  if (Line <= 0) or (Column <= 0) then
+    Exit;
 
   // Find the type (word between ') ' and ':')
   lColonPos := Pos(': ', lLine, lClosePos);

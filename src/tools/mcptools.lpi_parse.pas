@@ -31,6 +31,28 @@ begin
     Result := Trim(lChild.TextContent);
 end;
 
+function GetLPIChildValue(ANode: TDOMNode; const AName: string): string;
+var
+  lChild: TDOMNode;
+  lAttr: TDOMNode;
+begin
+  Result := '';
+  if ANode = nil then
+    Exit;
+  lChild := ANode.FindNode(AName);
+  if lChild = nil then
+    Exit;
+  // Lazarus .lpi files store most values as XML attributes (<Title Value="..."/>)
+  Result := Trim(lChild.TextContent);
+  if Result <> '' then
+    Exit;
+  lAttr := nil;
+  if lChild.Attributes <> nil then
+    lAttr := lChild.Attributes.GetNamedItem('Value');
+  if lAttr <> nil then
+    Result := Trim(lAttr.NodeValue);
+end;
+
 function NavigatePath(ARoot: TDOMNode; const APath: string): TDOMNode;
 var
   lWork: string;
@@ -72,7 +94,6 @@ var
   lRoot, lProjOpts, lCompOpts, lNode, lUnitsNode, lUnitNode: TDOMNode;
   lUnits: TJSONArray;
   lUnitFile: string;
-  lI: Integer;
   lUnitStr: string;
   lCompilerOpts, lSearchPaths: TJSONObject;
 begin
@@ -95,26 +116,26 @@ begin
 
     // Project title from XML
     lProjOpts := NavigatePath(lRoot, 'ProjectOptions.General');
-    aResult.Add('title', GetChildText(lProjOpts, 'Title'));
+    aResult.Add('title', GetLPIChildValue(lProjOpts, 'Title'));
 
     // Units
     lUnits := TJSONArray.Create;
     lUnitsNode := NavigatePath(lRoot, 'ProjectOptions.Units');
     if lUnitsNode <> nil then
     begin
-      lI := 0;
-      while True do
+      lUnitNode := lUnitsNode.FirstChild;
+      while lUnitNode <> nil do
       begin
-        lUnitNode := lUnitsNode.FindNode('Unit' + IntToStr(lI));
-        if lUnitNode = nil then
-          Break;
-        lUnitFile := GetChildText(lUnitNode, 'Filename');
-        if lUnitFile <> '' then
+        if lUnitNode.NodeName = 'Unit' then
         begin
-          lUnitStr := ExtractFileName(lUnitFile);
-          lUnits.Add(lUnitStr);
+          lUnitFile := GetLPIChildValue(lUnitNode, 'Filename');
+          if lUnitFile <> '' then
+          begin
+            lUnitStr := ExtractFileName(lUnitFile);
+            lUnits.Add(lUnitStr);
+          end;
         end;
-        Inc(lI);
+        lUnitNode := lUnitNode.NextSibling;
       end;
     end;
     aResult.Add('units', lUnits);
@@ -127,9 +148,9 @@ begin
     lNode := NavigatePath(lCompOpts, 'CodeGeneration');
     if lNode <> nil then
     begin
-      lCompilerOpts.Add('target_os', GetChildText(lNode, 'TargetOS'));
-      lCompilerOpts.Add('target_cpu', GetChildText(lNode, 'TargetCPU'));
-      lCompilerOpts.Add('optimization', GetChildText(lNode, 'OptimizationLevel'));
+      lCompilerOpts.Add('target_os', GetLPIChildValue(lNode, 'TargetOS'));
+      lCompilerOpts.Add('target_cpu', GetLPIChildValue(lNode, 'TargetCPU'));
+      lCompilerOpts.Add('optimization', GetLPIChildValue(lNode, 'OptimizationLevel'));
     end;
 
     aResult.Add('compiler_options', lCompilerOpts);
@@ -139,10 +160,10 @@ begin
     lSearchPaths := TJSONObject.Create;
     if lNode <> nil then
     begin
-      lSearchPaths.Add('unit_files', GetChildText(lNode, 'OtherUnitFiles'));
-      lSearchPaths.Add('include_files', GetChildText(lNode, 'IncludeFiles'));
-      lSearchPaths.Add('libraries', GetChildText(lNode, 'Libraries'));
-      lSearchPaths.Add('object_files', GetChildText(lNode, 'OtherUnitFiles'));
+      lSearchPaths.Add('unit_files', GetLPIChildValue(lNode, 'OtherUnitFiles'));
+      lSearchPaths.Add('include_files', GetLPIChildValue(lNode, 'IncludeFiles'));
+      lSearchPaths.Add('libraries', GetLPIChildValue(lNode, 'Libraries'));
+      lSearchPaths.Add('object_files', GetLPIChildValue(lNode, 'OtherUnitFiles'));
     end;
     aResult.Add('search_paths', lSearchPaths);
 

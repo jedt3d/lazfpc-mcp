@@ -84,16 +84,24 @@ begin
   lExePath := lBaseName;
 
   // Check for .app bundle on macOS
+  {$IFDEF DARWIN}
   if not FileExists(lExePath) then
   begin
     lExePath := ChangeFileExt(lProjectPath, '.app/Contents/MacOS/' +
       ExtractFileName(ChangeFileExt(lProjectPath, '')));
   end;
+  {$ENDIF}
+
+  // On Windows the executable is created with a .exe extension
+  {$IFDEF WINDOWS}
+  if not FileExists(lExePath) then
+    lExePath := lBaseName + '.exe';
+  {$ENDIF}
 
   if not FileExists(lExePath) then
   begin
     aResult.Add('success', False);
-    aResult.Add('error', 'Test executable not found. Expected: ' + lBaseName);
+    aResult.Add('error', 'Test executable not found. Expected: ' + lExePath);
     aResult.Add('build_output', lBuildOutput);
     Exit;
   end;
