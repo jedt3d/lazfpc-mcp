@@ -8,7 +8,9 @@ uses
   Classes, SysUtils;
 
 const
-  DefaultWorkspaceRoot = '/Users/worajedt/Lazarus';
+  DefaultWorkspaceRootUnix = '/Users/worajedt/Lazarus';
+  DefaultWorkspaceRootWindows = 'C:\Lazarus';
+  DefaultFPCVersion = '3.2.2';
 
 function GetWorkspaceRoot: string;
 function GetFPCPath: string;
@@ -17,41 +19,83 @@ function GetLazBuildPath: string;
 function GetFPCBinDir: string;
 function BuildFPCPath: string;
 function GetEnvironmentPath: string;
+function GetFPCSourceRoot: string;
+function GetExeExtension: string;
 
 implementation
 
+{$IFNDEF WINDOWS}
 uses
   Process;
+{$ENDIF}
+
+function GetExeExtension: string;
+begin
+{$IFDEF WINDOWS}
+  Result := '.exe';
+{$ELSE}
+  Result := '';
+{$ENDIF}
+end;
 
 function GetWorkspaceRoot: string;
 begin
-  Result := DefaultWorkspaceRoot;
+  Result := GetEnvironmentVariable('LAZFPCMCP_WORKSPACE_ROOT');
+  if Result <> '' then
+    Exit;
+{$IFDEF WINDOWS}
+  Result := DefaultWorkspaceRootWindows;
+{$ELSE}
+  Result := DefaultWorkspaceRootUnix;
+{$ENDIF}
 end;
 
 function GetFPCBinDir: string;
 begin
+  Result := GetEnvironmentVariable('FPC_BIN_DIR');
+  if Result <> '' then
+    Exit;
+{$IFDEF WINDOWS}
+  Result := GetWorkspaceRoot + '\fpc\' + GetFPCVersion + '\bin\i386-win32';
+{$ELSE}
   Result := GetWorkspaceRoot + '/fpc/bin';
+{$ENDIF}
 end;
 
 function GetFPCPath: string;
 begin
-  Result := GetFPCBinDir + '/fpc';
+  Result := IncludeTrailingPathDelimiter(GetFPCBinDir) + 'fpc' + GetExeExtension;
 end;
 
 function GetLazBuildPath: string;
 begin
+  Result := GetEnvironmentVariable('LAZBUILD_PATH');
+  if Result <> '' then
+    Exit;
+{$IFDEF WINDOWS}
+  Result := GetWorkspaceRoot + '\lazbuild' + GetExeExtension;
+{$ELSE}
   Result := GetWorkspaceRoot + '/lazarus/lazbuild';
+{$ENDIF}
 end;
 
 function GetFPCVersion: string;
+{$IFNDEF WINDOWS}
 var
   lProc: TProcess;
   lStream: TMemoryStream;
   lBuf: string;
   lLine: string;
   lPos: Integer;
+{$ENDIF}
 begin
-  Result := '3.2.2';
+  Result := GetEnvironmentVariable('FPC_VERSION');
+  if Result <> '' then
+    Exit;
+{$IFDEF WINDOWS}
+  Result := DefaultFPCVersion;
+{$ELSE}
+  Result := DefaultFPCVersion;
   lProc := TProcess.Create(nil);
   lStream := TMemoryStream.Create;
   try
@@ -86,16 +130,39 @@ begin
     lStream.Free;
     lProc.Free;
   end;
+{$ENDIF}
 end;
 
 function BuildFPCPath: string;
 begin
+{$IFDEF WINDOWS}
+  Result := GetWorkspaceRoot + '\fpc\' + GetFPCVersion + '\lib\fpc\' + GetFPCVersion;
+{$ELSE}
   Result := GetWorkspaceRoot + '/fpc/lib/fpc/' + GetFPCVersion;
+{$ENDIF}
+end;
+
+function GetFPCSourceRoot: string;
+begin
+  Result := GetEnvironmentVariable('FPC_SOURCE_DIR');
+  if Result <> '' then
+    Exit;
+{$IFDEF WINDOWS}
+  Result := GetWorkspaceRoot + '\fpc\' + GetFPCVersion + '\source';
+{$ELSE}
+  Result := GetWorkspaceRoot + '/fpc-src';
+{$ENDIF}
 end;
 
 function GetEnvironmentPath: string;
+const
+{$IFDEF WINDOWS}
+  Separator = ';';
+{$ELSE}
+  Separator = ':';
+{$ENDIF}
 begin
-  Result := GetFPCBinDir + ':' + BuildFPCPath + ':' + GetEnvironmentVariable('PATH');
+  Result := GetFPCBinDir + Separator + BuildFPCPath + Separator + GetEnvironmentVariable('PATH');
 end;
 
 end.

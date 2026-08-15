@@ -32,6 +32,7 @@ uses
   mcp.tools,
   mcp.resources,
   mcp.prompts,
+  jsonparser,
   mcptools.build,
   mcptools.lfm,
   mcptools.lpi_parse,
@@ -64,7 +65,7 @@ begin
     'build_project',
     'Build a Lazarus .lpi project using lazbuild. ' +
     'Returns compiler output, errors, and warnings as structured JSON. ' +
-    'Supports macOS (darwin) and Windows (win64) cross-compilation targets.'
+    'Supports Windows (win32/win64), Linux and macOS (darwin) build targets.'
   ).Register;
 
   TParseLFMTool.Create(
